@@ -20,6 +20,7 @@
       <a class="btn disabled" title="coming soon"><span class="ico">&#128196;</span>Paper</a>
       <a class="btn disabled" title="coming soon"><span class="ico">&#120091;</span>arXiv</a>
       <a class="btn" href="https://github.com/radwamuhammad47/ppa-probing-study"><span class="ico">&lt;/&gt;</span>Code (private)</a>
+      <a class="btn try-link" href="#try"><span class="ico">&#127909;</span>Move the camera yourself &rarr;</a>
     </div>
   </div>
 </header>
@@ -71,6 +72,51 @@
       different object layout, and it disappears when the pairs are shuffled. This shows that correspondence, not
       distribution matching, is what helps.</p>
     </details>
+  </div>
+</section>
+
+<!-- ============================== TRY IT ============================== -->
+<section id="try" class="try">
+  <div class="wrap wide">
+    <h2>Move the camera yourself</h2>
+    <p class="center lead2">The policy was trained with the <b>black</b> camera. Move it to any of the <b style="color:#257de0">blue</b> positions we
+      tested in LIBERO-Goal, let the robot probe the new setup, adapt, and run the task again. Nobody records a demonstration in the new setup.</p>
+    <div class="try-grid">
+      <div class="card try-scene">
+        <div class="scene" id="scene"><img src="static/img/scene_overview.jpg" alt="Simulation scene with the tested camera positions" width="1642" height="1286">
+          <svg id="scene-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="cam-list" id="cam-list" role="group" aria-label="Camera position"></div>
+      </div>
+      <div class="card try-panel">
+        <div class="sees"><img id="sees-img" alt="">
+          <div class="sees-txt"><div class="sees-k">What this camera sees</div><div class="sees-n" id="try-name"></div>
+            <div class="muted small" id="try-dist"></div></div></div>
+        <ol class="steps" id="try-steps">
+          <li data-k="1"><b>Move the camera</b><span>The policy runs zero-shot from the new view.</span></li>
+          <li data-k="2"><b>Probe</b><span>The robot replays its probe program; every new frame is paired with the old one.</span></li>
+          <li data-k="3"><b>Adapt &amp; run</b><span>Fine-tune on the pairs, then run the task again.</span></li>
+        </ol>
+        <button class="cta" id="try-btn"></button>
+        <div class="clock">
+          <div><span>Demos in new setup</span><b>0</b></div>
+          <div><span>Probe frames = pairs</span><b id="ck-frames">0</b></div>
+          <div><span>Robot time</span><b id="ck-time">0:00</b></div>
+          <div><span>Adaptation, 1 GPU</span><b id="ck-adapt">&ndash;</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="card try-run">
+      <div class="try-run-h"><div class="try-run-t" id="stage-title"></div>
+        <div class="eps"><span class="muted small">Initial state</span><span class="seg small-seg" id="try-eps"></span></div></div>
+      <div class="try-bar" id="try-bar" hidden><div class="try-bar-in"></div><span></span></div>
+      <div class="try-stage" id="try-stage"></div>
+      <p class="try-msg" id="try-msg"></p>
+      <div class="try-rates"><div class="try-rates-h"><span id="rates-name"></span>: success over all 10 tasks
+        <span class="muted small" id="rates-n">(20 episodes per task)</span></div><div id="try-rates"></div></div>
+    </div>
+    <p class="muted small center try-foot">Videos are single simulation episodes of &ldquo;put the cream cheese in the bowl&rdquo; at 2&times; speed, from the first three initial states
+      (not selected); the badge shows what happened in that episode. The probe video shows this task's part of the probe program; the counters cover the whole program
+      (10 tasks, 20 Hz control). As everywhere on this page, views are shown the way the policy sees them.</p>
   </div>
 </section>
 
@@ -274,6 +320,7 @@
 
 <script src="static/data/explorer.js"></script>
 <script src="static/data/videos.js"></script>
+<script src="static/data/widget.js"></script>
 <script src="static/js/site.js"></script>
 </body>
 </html>
