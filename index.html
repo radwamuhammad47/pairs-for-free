@@ -88,7 +88,7 @@
         <div class="cam-list" id="cam-list" role="group" aria-label="Camera position"></div>
       </div>
       <div class="card try-panel">
-        <div class="sees"><img id="sees-img" alt="">
+        <div class="sees"><div class="sees-media"><img id="sees-img" alt=""><video id="sees-vid" muted playsinline loop preload="none" hidden></video><span class="live" id="sees-live" hidden>● probing</span></div>
           <div class="sees-txt"><div class="sees-k">What this camera sees</div><div class="sees-n" id="try-name"></div>
             <div class="muted small" id="try-dist"></div></div></div>
         <ol class="steps" id="try-steps">
@@ -107,16 +107,16 @@
     </div>
     <div class="card try-run">
       <div class="try-run-h"><div class="try-run-t" id="stage-title"></div>
-        <div class="eps"><span class="muted small">Initial state</span><span class="seg small-seg" id="try-eps"></span></div></div>
+        <label class="eps"><span class="muted small">Task</span><select id="try-task" aria-label="Task"></select></label></div>
       <div class="try-bar" id="try-bar" hidden><div class="try-bar-in"></div><span></span></div>
       <div class="try-stage" id="try-stage"></div>
       <p class="try-msg" id="try-msg"></p>
       <div class="try-rates"><div class="try-rates-h"><span id="rates-name"></span>: success over all 10 tasks
         <span class="muted small" id="rates-n">(20 episodes per task)</span></div><div id="try-rates"></div></div>
     </div>
-    <p class="muted small center try-foot">Videos are single simulation episodes of &ldquo;put the cream cheese in the bowl&rdquo; at 2&times; speed, from the first three initial states
-      (not selected); the badge shows what happened in that episode. The probe video shows this task's part of the probe program; the counters cover the whole program
-      (10 tasks, 20 Hz control). As everywhere on this page, views are shown the way the policy sees them.</p>
+    <p class="muted small center try-foot">Each video is one simulation episode of the chosen LIBERO-Goal task at 2&times; speed, from the task's first initial state (not selected);
+      the badge shows what happened in that episode, and the policy keeps running for a few seconds after success so the release is visible.
+      All 10 tasks share one scene, so one probe clip is shown; the counters cover the whole probe program (10 tasks, 20 Hz control). As everywhere on this page, views are shown the way the policy sees them.</p>
   </div>
 </section>
 

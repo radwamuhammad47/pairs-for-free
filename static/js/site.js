@@ -144,7 +144,7 @@
     const ORDER = ["source", "viewL", "vmedium", "vsmall", "vleft", "vright", "vleftback", "vrightback"];
     const scene = $("#scene"), ssvg = $("#scene-svg"), list = $("#cam-list"), stage = $("#try-stage"), btn = $("#try-btn"), bar = $("#try-bar");
     const PROBE_MS = 8000, ADAPT_MS = 2600;
-    let cam = "vmedium", step = 1, ep = 0, timer = null, raf = 0, shown = false;
+    let cam = "vmedium", step = 1, task = 6, timer = null, raf = 0, shown = false;
     const src = WG.cams.source.pos, blue = "#257de0";
     const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
     const fmtR = v => v == null ? "running" : v.toFixed(1) + "%";
@@ -167,8 +167,10 @@
       const lb = document.createElement("button"); lb.textContent = c.name; lb.className = k === "source" ? "src" : ""; lb.dataset.k = k;
       lb.onclick = () => pick(k); list.appendChild(lb);
     });
-    [0, 1, 2].forEach(i => { const b = document.createElement("button"); b.textContent = i + 1; b.setAttribute("aria-label", `initial state ${i + 1}`);
-      b.onclick = () => { ep = i; if (step !== 2) render(); }; $("#try-eps").appendChild(b); });
+    const sel = $("#try-task");
+    WG.tasks.forEach(([t, name]) => { const o = document.createElement("option"); o.value = t; o.textContent = name; sel.appendChild(o); });
+    sel.value = task; sel.onchange = () => { task = +sel.value; if (step !== 2) render(); };
+    const K = (c, m) => `${c}_t${task}_${m}`;
 
     function clock(frac, adapt) {
       $("#ck-frames").textContent = Math.round(frac * WG.frames_per_view).toLocaleString("en-US");
@@ -184,13 +186,18 @@
         `<div class="fill" style="width:${v == null ? 0 : v}%;background:${c}"></div></div><b>${fmtR(v)}</b></div>`).join("");
     }
     function play() { $$("video", stage).forEach(v => { v.currentTime = 0; const p = v.play(); if (p) p.catch(() => {}); }); }
-    function stop() { clearInterval(timer); cancelAnimationFrame(raf); timer = null; bar.hidden = true; }
+    function stop() { clearInterval(timer); cancelAnimationFrame(raf); timer = null; bar.hidden = true; live(false); }
+    function live(on) {  // the "what this camera sees" box shows the robot probing, live, from the new camera
+      const v = $("#sees-vid"), im = $("#sees-img");
+      if (on && WG.probe_video[cam]) { v.src = `static/widget/probe_tgt_${cam}.mp4`; v.hidden = false; im.hidden = true; $("#sees-live").hidden = false;
+        v.currentTime = 0; const p = v.play(); if (p) p.catch(() => {}); }
+      else { v.pause(); v.hidden = true; im.hidden = false; $("#sees-live").hidden = true; }
+    }
     function chrome() {
       $$("#try-steps li").forEach(li => { const k = +li.dataset.k; li.classList.toggle("on", cam !== "source" && k === step); li.classList.toggle("done", cam !== "source" && k < step); });
       $$("button", list).forEach(b => b.classList.toggle("on", b.dataset.k === cam));
       $$(".cam-dot", scene).forEach(b => b.classList.toggle("on", b.dataset.k === cam));
       ORDER.forEach(k => G[k].classList.toggle("on", k === cam));
-      $$("#try-eps button").forEach((b, i) => b.classList.toggle("on", i === ep));
       const c = WG.cams[cam], d = Math.hypot(c.pos[0] - src[0], c.pos[1] - src[1], c.pos[2] - src[2]);
       $("#sees-img").src = `static/img/camview_${cam}.jpg`; $("#sees-img").alt = `View from the ${c.name} camera`;
       $("#try-name").textContent = c.name + (c.desc ? `: ${c.desc}` : "");
@@ -201,15 +208,15 @@
       const z = (WG.stats[cam] || {}).zs, msg = $("#try-msg");
       if (cam === "source") {
         stage.className = "try-stage n1"; $("#stage-title").textContent = "Trained policy, training camera";
-        stage.innerHTML = vid("Training camera", C.src, `source_e${ep}_SRC.mp4`, WG.outcomes[`source_e${ep}_SRC`]);
+        stage.innerHTML = roll("Training camera", C.src, K("source", "SRC"), "Video still rendering.");
         msg.innerHTML = `This is the camera the demonstrations were recorded with. Pick a <b style="color:${blue}">blue</b> camera to move it.`;
         btn.textContent = "Pick a new camera position"; btn.disabled = true; clock(0, "–"); play(); return;
       }
       btn.disabled = false;
       if (step === 1) {
         stage.className = "try-stage n2"; $("#stage-title").textContent = "Step 1: the camera moved";
-        stage.innerHTML = vid("Before: training camera", C.src, `source_e${ep}_SRC.mp4`, WG.outcomes[`source_e${ep}_SRC`]) +
-          roll(`After: ${WG.cams[cam].name}, zero-shot`, C.zs, `${cam}_e${ep}_ZS`, "Video still rendering.");
+        stage.innerHTML = roll("Before: training camera", C.src, K("source", "SRC"), "Video still rendering.") +
+          roll(`After: ${WG.cams[cam].name}, zero-shot`, C.zs, K(cam, "ZS"), "Video still rendering.");
         msg.innerHTML = `Same policy and task; only the camera moved. Success drops from <b>${WG.stats.source.zs}%</b> to <b>${fmtR(z)}</b>.`;
         btn.textContent = "Run probing →"; clock(0, "–"); play();
       } else if (step === 2) {
@@ -219,7 +226,7 @@
             `<video src="static/widget/probe_${cam}.mp4" muted playsinline loop preload="auto"></video><span class="probe-tag" id="probe-tag"></span><span class="pair-tag" id="pair-tag"></span></div>`
           : pend("Probing", blue, "Probe video still rendering.");
         msg.innerHTML = `The robot replays the scripted probe program it ran before the move. Each new frame (right) is paired with the frame recorded at the same program step before the move (left): <b>pairs for free</b>.`;
-        btn.textContent = "Skip to adaptation →"; play();
+        btn.textContent = "Skip to adaptation →"; play(); live(true);
         const v = $("video", stage), t0 = performance.now();
         const tick = () => {
           const f = Math.min(1, (performance.now() - t0) / PROBE_MS); clock(f, "–");
@@ -243,9 +250,9 @@
       const st = WG.stats[cam]; shown = true;
       chrome(); rates(); clock(1, "≈3 min"); $("#stage-title").textContent = "Step 3: the adapted policy runs the task";
       stage.className = "try-stage n3";
-      stage.innerHTML = roll("Zero-shot", C.zs, `${cam}_e${ep}_ZS`, "Video still rendering.") +
-        roll("Uniform probe mix", C.u, `${cam}_e${ep}_U`, "This camera's run is still training; check back soon.") +
-        roll("Ours (+ PPA)", C.ours, `${cam}_e${ep}_OURS`, "This camera's run is still training; check back soon.");
+      stage.innerHTML = roll("Zero-shot", C.zs, K(cam, "ZS"), "Video still rendering.") +
+        roll("Uniform probe mix", C.u, K(cam, "U"), "This camera's run is still training; check back soon.") +
+        roll("Ours (+ PPA)", C.ours, K(cam, "OURS"), "This camera's run is still training; check back soon.");
       $("#try-msg").innerHTML = `All three use the same policy and the same probe frames; only the adaptation differs. Uniform mix: <b>${fmtR(st.u)}</b>; ours: <b>${fmtR(st.ours)}</b>.`;
       btn.disabled = false; btn.textContent = "↺ Start over"; play();
     }
