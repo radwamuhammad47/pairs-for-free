@@ -51,7 +51,7 @@
       target-view features stay farther from their source-view counterparts than random frames are.
       Re-running the probe program in the new view pairs every target frame with the source frame of the same program step.
       A single regression loss onto a frozen copy of the source encoder (<b>PPA</b>) closes the gap.
-      On the same probe frames it adds <b>+10.5 points</b> over the probe mixture without alignment; the gain is large and replicates on LIBERO-Goal (+12 to +22 points on two independent probe collections) but not on LIBERO-Spatial, where it tends to hurt, it beats unpaired feature alignment (adversarial and MMD), and shuffling the pairs removes the gain.
+      On the same probe frames it adds <b>+10.5 points</b> over the probe mixture without alignment; the gain is large and replicates on LIBERO-Goal (+12 to +22 points on two independent probe collections, +14.7 across five more camera positions) but not on LIBERO-Spatial, where it tends to hurt, it beats unpaired feature alignment (adversarial and MMD), and shuffling the pairs removes the gain.
     </div>
     <details class="abstract">
       <summary>Read full abstract</summary>
@@ -230,6 +230,27 @@
       <b>LIBERO-Spatial over four independent probe collections</b> (pre-registered; uniform mix / ours): 76.0 / 77.3, 66.5 / 57.5,
       63.3 / 57.0, 69.0 / 53.3. Pooled: &minus;7.4 [&minus;15.4, +0.6], inconclusive and leaning negative. We therefore claim the PPA gain
       for LIBERO-Goal only; on LIBERO-Spatial it is a limitation.</p>
+
+    <h3 class="sub">Five more camera positions</h3>
+    <p class="center muted">The same comparison on five further LIBERO-Goal camera positions (try them in the widget above), pre-registered before any run.</p>
+    <div class="table-wrap">
+    <table class="res">
+      <thead><tr><th class="l">LIBERO-Goal camera</th><th>Zero-shot</th><th>Uniform mix</th><th>Ours</th><th>Ours &minus; uniform [95% CI]</th></tr></thead>
+      <tbody>
+        <tr><td class="l">Small (30 cm left)</td><td>40.0</td><td>58.3</td><td><b>74.8</b></td><td>+16.5 [+6.5, +26.0]</td></tr>
+        <tr><td class="l">Left (front-left, higher)</td><td>26.0</td><td>49.5</td><td><b>67.0</b></td><td>+17.5 [+6.8, +28.0]</td></tr>
+        <tr><td class="l">Right (front-right, higher)</td><td>19.0</td><td>49.8</td><td><b>67.8</b></td><td>+18.0 [+11.3, +24.8]</td></tr>
+        <tr><td class="l">Left-back (behind the robot)</td><td>13.5</td><td>52.8</td><td><b>60.0</b></td><td>+7.3 [&minus;6.3, +20.0]</td></tr>
+        <tr><td class="l">Right-back (behind the robot)</td><td>18.5</td><td>48.8</td><td><b>62.8</b></td><td>+14.0 [+3.3, +26.3]</td></tr>
+        <tr class="ours"><td class="l">Pooled over the five</td><td>23.4</td><td>51.8</td><td><b>66.5</b></td><td><b>+14.7 [+9.7, +19.4]</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="muted small center">Success rate (%), 10 tasks &times; 20 episodes &times; 2 seeds; uniform mix and ours trained on the identical probe frames.
+      Ours beats the uniform mix at all five positions (four individually significant). Across all seven LIBERO-Goal positions: +15.1 [+10.9, +19.0].<br>
+      <b>Fixing LIBERO-Spatial with coverage.</b> Spatial fails where probes never visit carrying and placing states. Adding open-loop replays of
+      the existing source demonstrations in the new view (no new demonstrations) lifts both methods: uniform mix 83.8, ours 87.3
+      (from 66.5 / 57.5 on the same probe collection). With that coverage, ours is no longer significantly better (+3.5 [&minus;4.8, +13.0], pre-registered).</p>
 
     <h3 class="sub">Rollouts by task</h3>
     <p class="center muted">Same task and initial state; only the policy changes. These are single illustrative rollouts (including one failure case of ours); the table above gives the success rates.</p>
