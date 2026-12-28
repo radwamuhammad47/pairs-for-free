@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pairs for Free: Camera Adaptation by Aligning Probe-Paired Features</title>
+<meta name="claude:search" content="Research project page for a robot-learning method that adapts a camera-based manipulation policy to a moved camera by aligning image features on paired probe frames. Readers watch side-by-side simulation rollouts, scrub an interactive probe-pair explorer with a distance plot, and read results tables and bar charts. Styled like an academic paper website.">
+<link rel="stylesheet" href="static/css/site.css">
+</head>
+<body>
+
+<!-- ============================== HERO ============================== -->
+<header class="hero">
+  <div class="wrap">
+    <h1>Pairs for Free</h1>
+    <p class="subtitle">Demonstration-Free Camera Adaptation of Visuomotor Policies<br>by Aligning Probe-Paired Features</p>
+    <p class="authors">Anonymous Authors</p>
+    <p class="affil">Under review</p>
+    <div class="buttons">
+      <a class="btn disabled" title="coming soon"><span class="ico">&#128196;</span>Paper</a>
+      <a class="btn disabled" title="coming soon"><span class="ico">&#120091;</span>arXiv</a>
+      <a class="btn" href="https://github.com/radwamuhammad47/ppa-probing-study"><span class="ico">&lt;/&gt;</span>Code (private)</a>
+    </div>
+  </div>
+</header>
+
+<section class="teaser">
+  <div class="wrap">
+    <p class="lead">Move the camera, and a visuomotor policy that worked a minute ago fails. ProBE-style adaptation fixes this
+      without demonstrations by letting the robot <em>probe</em> the new setup and learning inverse dynamics from what it sees.
+      We show that the same probes hide a much stronger signal: <strong>replaying the probe program after the change gives
+      before/after image pairs for free</strong>, and aligning the policy's features on those pairs recovers most of the lost success.</p>
+    <div class="stats">
+      <div class="stat"><div class="num"><span class="from">16.5%</span><span class="arr">&rarr;</span><span class="to">59.2%</span></div><div class="lab">LIBERO-Goal, View-L</div></div>
+      <div class="stat"><div class="num"><span class="from">26.5%</span><span class="arr">&rarr;</span><span class="to">62.2%</span></div><div class="lab">LIBERO-Goal, Medium view</div></div>
+    </div>
+    <p class="statnote">zero-shot &rarr; ours, success rate in the shifted camera view (ours: 3 seeds &times; 200 episodes). On LIBERO-Spatial the effect depends on the probe collection; see results.</p>
+    <div class="tags"><span class="tag">No target demonstrations</span><span class="tag">No rewards</span><span class="tag">No camera calibration</span><span class="tag">Scripted probing only</span></div>
+
+    <div class="teaser-vids" id="teaser"></div>
+  </div>
+</section>
+
+<!-- ============================== TL;DR ============================== -->
+<section>
+  <div class="wrap">
+    <div class="tldr">
+      <span class="tldr-k">TL;DR</span>
+      Inverse dynamics on probe data teaches the policy the new view's dynamics but leaves its visual features misaligned:
+      target-view features stay farther from their source-view counterparts than random frames are.
+      Re-running the probe program in the new view pairs every target frame with the source frame of the same program step.
+      A single regression loss onto a frozen copy of the source encoder (<b>PPA</b>) closes the gap.
+      On the same probe frames it adds <b>+10.5 points</b> over the probe mixture without alignment; the gain is large and replicates on LIBERO-Goal (+12 to +22 points on two independent probe collections) but not on LIBERO-Spatial, where it tends to hurt, it beats unpaired feature alignment (adversarial and MMD), and shuffling the pairs removes the gain.
+    </div>
+    <details class="abstract">
+      <summary>Read full abstract</summary>
+      <p>Visuomotor policies trained from demonstrations are brittle to changes in camera placement. Recent work adapts such
+      policies without new demonstrations: the robot executes task-agnostic probing motions in the new configuration, and an
+      inverse-dynamics objective that shares the policy's network infers the actions behind the new observations. We study
+      this paradigm under camera shifts in LIBERO and make two observations. First, which probes work best is not universal.
+      The best probe type changes with the task suite and the camera, and a uniform mixture of probe types is the most reliable
+      default. Second, inverse dynamics alone does not realign the policy's visual representation. After adaptation, the
+      target-view feature of a state stays farther from the source-view feature of the same state than a random pair does.
+      We propose Probe-Paired feature Alignment (PPA). Because probes are scripted, the probe program can be replayed after the
+      camera change, which pairs every target-view frame with the source-view frame recorded at the same program step. PPA
+      regresses the adapting encoder onto a frozen copy of the source encoder on these pairs, alongside inverse dynamics and
+      rehearsal on the source demonstrations. Across three camera-shift settings, PPA improves success by 10.5 points [3.6, 17.1]
+      over the uniform probe mixture trained on the same frames without alignment. On LIBERO-Goal the gain replicates on an independent
+      probe collection (+12.8 and +22.0); on LIBERO-Spatial it does not: over four independent probe collections PPA is
+      7.4 points [&minus;15.4, +0.6] below the uniform mixture, so we scope the claim to LIBERO-Goal. PPA outperforms unpaired feature alignment (adversarial and MMD) on the same data. The gain holds when the pairs come from a noisy open-loop replay in a
+      different object layout, and it disappears when the pairs are shuffled. This shows that correspondence, not
+      distribution matching, is what helps.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== MOTIVATION ============================== -->
+<section class="alt">
+  <div class="wrap">
+    <h2>A camera move breaks a visuomotor policy</h2>
+    <div class="two-col">
+      <div>
+        <p>A ResNet-18 policy trained on 45 demonstrations per task in LIBERO-Goal succeeds in <b>80%</b> of episodes from the
+          training camera. Moving the camera to a new viewpoint (View-L) drops it to <b>16.5%</b>. Nothing about the task or the
+          robot changed, only the pixels.</p>
+        <p>ProBE-style adaptation recovers part of this without demonstrations. The robot runs short scripted probes in the new
+          setup, and an inverse-dynamics model that shares the policy's network learns from them. But how much it recovers depends
+          heavily on <em>which</em> probes are used, and the recovered policy still sees the world differently than before.</p>
+        <p class="muted small">Right: source and shifted views (top), baseline rollouts that fail and our rollouts that succeed in
+          the shifted view (bottom), with end-effector paths projected into the image.</p>
+      </div>
+      <figure class="zoomable"><img src="static/img/fig_qualitative.png" alt="Qualitative: source vs shifted view, baseline vs ours"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== METHOD ============================== -->
+<section>
+  <div class="wrap">
+    <h2>Method: probing gives pairs for free</h2>
+    <p class="center muted">Click a stage to read what happens in it.</p>
+    <div class="stagefig" id="stagefig">
+      <img src="static/img/fig_overview.png" alt="Method overview">
+      <button class="stage" data-s="0" style="left:0.2%;width:35.2%"></button>
+      <button class="stage" data-s="1" style="left:36.0%;width:26.8%"></button>
+      <button class="stage" data-s="2" style="left:63.3%;width:36.5%"></button>
+    </div>
+    <div class="stage-cards">
+      <div class="stage-card" data-s="0">
+        <div class="sc-num">Stage 1</div><h3>Source preparation</h3>
+        <p>One network learns the policy from source demonstrations and an inverse-dynamics model (IDM) from source probes. A mode
+          embedding switches it between the two. A fixed probe program &Pi;, a uniform mix of four scripted probe types (fixed
+          and replayed motions, at high and low heights), is recorded in the source view. A frozen copy of the encoder,
+          <i>f</i><sub>src</sub>, is kept.</p>
+      </div>
+      <div class="stage-card" data-s="1">
+        <div class="sc-num">Stage 2</div><h3>Paired probing after the shift</h3>
+        <p>After the camera moves, the robot replays &Pi; open-loop. Each target-view frame <i>o</i><sub>t</sub><sup>tgt</sup> is
+          paired with the source-view frame <i>o</i><sub>t</sub><sup>src</sup> recorded at the same program step <i>t</i>, and
+          labelled with the executed action <i>a</i><sub>t</sub>. There are no demonstrations or rewards, and the camera does not
+          need to be calibrated.</p>
+      </div>
+      <div class="stage-card" data-s="2">
+        <div class="sc-num">Stage 3</div><h3>Paired-alignment adaptation</h3>
+        <p>The policy adapts with three terms: IDM on target probes (learn the new view's dynamics), rehearsal on source demos (keep
+          the task), and the PPA loss <span class="eq">&lambda;&middot;&#8214;<i>f</i><sub>&theta;</sub>(<i>o</i><sub>t</sub><sup>tgt</sup>) &minus; <i>f</i><sub>src</sub>(<i>o</i><sub>t</sub><sup>src</sup>)&#8214;&sup2;</span>,
+          which maps the new view back onto the representation the policy head already understands. &lambda; is set by a
+          fixed rule (IDM and alignment terms start equal) and is never tuned.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== EXPLORER ============================== -->
+<section class="alt">
+  <div class="wrap">
+    <h2>Explore a probe pair</h2>
+    <p class="center">Scrub through the probe program. Each target-view frame has a source-view partner from the same program step.
+      The plot shows how far each encoder puts the target frame from its partner's source feature
+      (squared distance, normalized so that two random source-view frames score 1; 0 = perfectly aligned).</p>
+    <div class="explorer card">
+      <div class="ex-controls">
+        <div class="seg" id="ex-types"></div>
+        <button class="play" id="ex-play" aria-label="play">&#9654;</button>
+      </div>
+      <div class="ex-main">
+        <div class="ex-img"><div class="cap">source view &middot; <i>o</i><sub>t</sub><sup>src</sup></div><div class="sprite" id="ex-src" role="img" aria-label="source-view probe frame"></div></div>
+        <div class="ex-link"><div class="ex-t" id="ex-t">t = 0</div><div class="ex-arrow">&harr;</div><div class="ex-act" id="ex-act"></div></div>
+        <div class="ex-img"><div class="cap ours">target view (camera moved) &middot; <i>o</i><sub>t</sub><sup>tgt</sup></div><div class="sprite" id="ex-tgt" role="img" aria-label="target-view probe frame"></div></div>
+      </div>
+      <input type="range" id="ex-slider" min="0" max="10" value="0" aria-label="program step">
+      <div class="ex-plot"><svg id="ex-svg" viewBox="0 0 900 200" preserveAspectRatio="none"></svg>
+        <div class="legend" id="ex-legend"></div></div>
+      <p class="muted small">LIBERO-Goal, View-L, task "<span id="ex-task"></span>"; every 4th step of the probe program used for adaptation.
+        Zero-shot = source policy; uniform mix = IDM + rehearsal on the four-type probe mix (no alignment); ours = uniform mix + PPA.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== RESULTS ============================== -->
+<section>
+  <div class="wrap">
+    <h2>Recovering success in the shifted view</h2>
+    <div class="table-wrap">
+    <table class="res">
+      <thead><tr><th class="l">Method</th><th>Probes</th><th>Goal<br>View-L</th><th>Goal<br>Medium</th><th>Spatial<br>View-L</th><th>Avg.</th></tr></thead>
+      <tbody>
+        <tr class="ref"><td class="l">Source policy, source view (no shift)</td><td>&ndash;</td><td>80.0</td><td>80.0</td><td>73.5</td><td>77.8</td></tr>
+        <tr class="grp"><td colspan="6">Shifted camera</td></tr>
+        <tr><td class="l"><span class="sw" style="background:#9a9a9a"></span>Zero-shot</td><td>&ndash;</td><td>16.5</td><td>26.5</td><td>45.0</td><td>29.3</td></tr>
+        <tr><td class="l"><span class="sw" style="background:#f47230"></span>ProBE-style (single fixed probe)</td><td>fixed-high</td><td>30.8</td><td>27.5</td><td><b>79.8</b></td><td>46.0</td></tr>
+        <tr><td class="l"><span class="sw" style="background:#00b894"></span>Uniform probe mix</td><td>4-type mix</td><td>47.3</td><td>44.2</td><td>75.0</td><td>55.5</td></tr>
+        <tr class="ours"><td class="l"><span class="sw" style="background:#257de0"></span>Uniform mix + PPA (ours)</td><td>4-type mix</td><td><b>59.2</b></td><td><b>62.2</b></td><td><u>76.7</u></td><td><b>66.0</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="muted small center">Success rate (%), 10 tasks &times; 20 episodes per seed. Uniform mix and ours: 3 seeds, trained on the identical probe frames;
+      ProBE-style: 2 seeds. Bold = best, underlined = second.
+      Ours vs. uniform mix: <b>+10.5 points</b>, 95% CI [+3.6, +17.1] (task-cluster bootstrap, pre-registered).
+      The gain is concentrated on LIBERO-Goal (+11.8 and +18.0); on LIBERO-Spatial it is small (+1.7 [&minus;10.3, +14.2]).<br>
+      <b>Replication on an independent probe collection</b> (pre-registered, 2 seeds; uniform mix / ours): Goal View-L 44.5 / 57.3,
+      Goal Medium 41.3 / 63.3, Spatial View-L 66.5 / <b>57.5</b>. Pooled gain +8.6 [&minus;0.3, +17.3], narrowly not significant;
+      on LIBERO-Spatial PPA falls below the uniform mix (&minus;9.0 [&minus;26.5, +10.0]).<br>
+      <b>LIBERO-Spatial over four independent probe collections</b> (pre-registered; uniform mix / ours): 76.0 / 77.3, 66.5 / 57.5,
+      63.3 / 57.0, 69.0 / 53.3. Pooled: &minus;7.4 [&minus;15.4, +0.6], inconclusive and leaning negative. We therefore claim the PPA gain
+      for LIBERO-Goal only; on LIBERO-Spatial it is a limitation.</p>
+
+    <h3 class="sub">Rollouts by task</h3>
+    <p class="center muted">Same task and initial state; only the policy changes. These are single illustrative rollouts (including one failure case of ours); the table above gives the success rates.</p>
+    <div class="seg wrapseg" id="ro-tasks"></div>
+    <div class="ro-grid" id="ro-grid"></div>
+    <p class="muted small center" id="ro-note"></p>
+  </div>
+</section>
+
+<!-- ============================== ANALYSIS ============================== -->
+<section class="alt">
+  <div class="wrap">
+    <h2>A closer look</h2>
+
+    <div class="analysis-wide">
+      <h3>Inverse dynamics does not realign the features. PPA does.</h3>
+      <p>For each state we measure how far its target-view feature lies from the source-view feature of the <em>same</em> state,
+        normalized so that two random source-view frames score 1. After ProBE-style or uniform-mix adaptation the paired distance is
+        still <b>1.7 to 2.2</b> (panel b), farther apart than two random frames, so the policy head receives features it has never seen. PPA brings it down to
+        <b>0.12</b> on held-out probes and <b>0.49</b> on task frames, which are never used for alignment, and the target-view task
+        features move onto the source manifold (panel a).</p>
+      <figure class="zoomable card"><img src="static/img/fig_effect.png" alt="Feature alignment and success"></figure>
+      <p class="muted small">Panel (c) shows the earlier 2-seed run, in which the uniform mix used a separate probe collection; the table above gives the matched-data comparison.</p>
+    </div>
+
+    <div class="analysis rev">
+      <div class="an-text">
+        <h3>Pairing matters, not just distribution matching</h3>
+        <p>On a real robot, the pairs come from replaying the probe program, not from re-rendering the same state. We tested
+          this (pre-registered): pairs from an <b>exact replay</b> or a <b>noisy replay</b> (Gaussian action noise &sigma; = 0.05, in a
+          different object layout) work as well as perfect pairs. <b>Shuffling</b> the pairs while keeping the same frames
+          removes the whole gain. Perfect &minus; shuffled = <b>+16.3 points</b> [+8.6, +25.1].</p>
+        <p class="muted small">Noisy vs. perfect pairs: &minus;1.9, 90% CI [&minus;5.2, +1.3]. Noisy replay vs. the uniform mix on the same
+          frames: +8.1 [+1.0, +15.0] (descriptive; the pre-registered test against an earlier uniform-mix run gave +13.5 [+5.6, +21.6]).</p>
+      </div>
+      <div class="card"><svg id="rob-svg" viewBox="0 0 520 300"></svg><div class="legend" id="rob-legend"></div></div>
+    </div>
+
+    <div class="analysis">
+      <div class="an-text">
+        <h3>Correspondence beats distribution matching</h3>
+        <p>Is it the pairing, or just pulling target features toward the source distribution? On the same probe frames
+          (pre-registered, 2 seeds) we compared PPA with two <em>unpaired</em> objectives: an ILA-style adversarial feature
+          discriminator, tuned over three weights per cell on test success (which favours the baseline), and multi-kernel MMD.
+          PPA beats both: <b>+9.9 points</b> [+3.6, +17.2] over the tuned adversarial baseline and <b>+7.0</b> [+1.8, +13.1] over MMD.
+          Neither unpaired objective reliably improves on no alignment, and both hurt on LIBERO-Spatial.</p>
+        <p class="muted small">Adversarial &minus; no alignment: +1.3 [&minus;7.0, +9.6]; MMD &minus; no alignment: +4.2 [&minus;2.8, +11.2]; at 10&times; weight the
+          adversarial loss collapses the policy (&le; 8.5%). A paired contrastive loss (InfoNCE) helps on Goal but not on Spatial; it is 5.0 points
+          below PPA on average and we could not show it equivalent (90% CI [&minus;11.8, +1.8]). PPA is insensitive to its weight:
+          0.1&times; to 10&times; the automatic setting changes success by at most 3 points (1 seed).</p>
+      </div>
+      <div class="card"><svg id="base-svg" viewBox="0 0 520 300"></svg><div class="legend" id="base-legend"></div></div>
+    </div>
+
+    <div class="analysis">
+      <div class="an-text">
+        <h3>Probing is not one-size-fits-all</h3>
+        <p>The single fixed probe used by ProBE-style adaptation is the best choice on LIBERO-Spatial (79.8%) but one of the worst
+          on LIBERO-Goal (30.8% and 27.5%). Across probe types, task &times; camera interactions explain far more of the
+          variance than the probe type itself. A <b>uniform mix of four probe types</b> is the most reliable default, and it is
+          the mix PPA builds on.</p>
+        <p class="muted small">Both bars use the same probe collection. On a second collection of the same probe programs (the one
+          in the table above) the uniform mix reaches 75.0% on LIBERO-Spatial, and 66.5% on a third, so this cell is sensitive to the particular probe frames.</p>
+      </div>
+      <div class="card"><svg id="probe-svg" viewBox="0 0 520 260"></svg><div class="legend" id="probe-legend"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CITATION ============================== -->
+<section>
+  <div class="wrap">
+    <h2>Citation</h2>
+    <div class="bib"><button class="copy" id="copybib">Copy</button><pre id="bibtex">@inproceedings{ppa2027,
+  title     = {Pairs for Free: Demonstration-Free Camera Adaptation of Visuomotor
+               Policies by Aligning Probe-Paired Features},
+  author    = {Anonymous},
+  booktitle = {Under review},
+  year      = {2027}
+}</pre></div>
+  </div>
+</section>
+
+<footer><div class="wrap">Project page for an ongoing study. All results are in simulation (LIBERO). Videos are simulation renders of single episodes, one frame every second
+  control step (2&times; speed).</div></footer>
+
+<div class="lightbox" id="lightbox"><img alt=""></div>
+
+<script src="static/data/explorer.js"></script>
+<script src="static/data/videos.js"></script>
+<script src="static/js/site.js"></script>
+</body>
+</html>
