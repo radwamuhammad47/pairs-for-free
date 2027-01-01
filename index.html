@@ -320,8 +320,65 @@
   </div>
 </section>
 
-<!-- ============================== CITATION ============================== -->
+<!-- ============================== GENERALITY ============================== -->
 <section>
+  <div class="wrap">
+    <h2>Beyond one camera, one policy</h2>
+    <p class="center muted">Three further pre-registered tests. Each states its hypothesis and analysis before any run.</p>
+
+    <h3 class="sub">Lighting and colour changes, camera unchanged</h3>
+    <p class="center muted">Pairs need no camera move: probe in the changed scene, then re-render the same state with the original look.
+      Both the agent and the wrist camera change, so PPA pairs both.</p>
+    <figure class="zoomable card" style="max-width:780px;margin:18px auto 22px"><img src="static/img/fig_appearance.jpg" alt="Original, dimmer lighting and recoloured scene from the agent and wrist cameras"></figure>
+    <div class="table-wrap">
+    <table class="res">
+      <thead><tr><th class="l">LIBERO-Goal, appearance change</th><th>Zero-shot</th><th>Uniform mix</th><th>Ours, agent pairs only</th><th>Ours</th><th>Ours &minus; uniform [95% CI]</th></tr></thead>
+      <tbody>
+        <tr><td class="l">Dimmer, warm lighting</td><td>19.5</td><td>23.0</td><td>33.2</td><td><b>61.0</b></td><td>+38.0 [+26.0, +50.0]</td></tr>
+        <tr><td class="l">Recoloured table, walls, floor</td><td>17.0</td><td>41.0</td><td>62.0</td><td><b>70.3</b></td><td>+29.3 [+19.7, +40.5]</td></tr>
+        <tr class="ours"><td class="l">Pooled</td><td>18.3</td><td>32.0</td><td>47.6</td><td><b>65.7</b></td><td><b>+33.6 [+25.8, +41.9]</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="muted small center">Success rate (%), 10 tasks &times; 20 episodes &times; 2 seeds (source view: 80.0). The strength of each change was fixed beforehand
+      by a zero-shot rule on held-out initial states. The uniform mix barely helps under the lighting change. Pairing the wrist camera as well adds
+      +18.0 [+9.4, +27.4] over agent pairs only.</p>
+
+    <h3 class="sub">A second policy class: Diffusion Policy</h3>
+    <div class="table-wrap">
+    <table class="res">
+      <thead><tr><th class="l">LIBERO-Goal camera</th><th>Zero-shot</th><th>Uniform mix</th><th>Ours</th><th>Ours &minus; uniform [95% CI]</th></tr></thead>
+      <tbody>
+        <tr><td class="l">View-L</td><td>16.5</td><td>43.0</td><td><b>54.5</b></td><td>+11.5 [+1.0, +22.0]</td></tr>
+        <tr><td class="l">Medium</td><td>24.0</td><td>34.8</td><td><b>42.3</b></td><td>+7.5 [&minus;0.5, +16.3]</td></tr>
+        <tr><td class="l">Right-back</td><td>13.5</td><td>54.5</td><td><b>55.8</b></td><td>+1.3 [&minus;5.8, +9.3]</td></tr>
+        <tr class="ours"><td class="l">Pooled</td><td>18.0</td><td>44.1</td><td><b>50.9</b></td><td><b>+6.8 [+1.4, +12.1]</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="muted small center">A Diffusion Policy (source view: 65.5), adapted with the same recipe, unchanged: 10 tasks &times; 20 episodes &times; 2 seeds.
+      The gain carries over but is smaller than for our policy. On Right-back the uniform mix alone already recovers most of the drop.</p>
+
+    <h3 class="sub">No forgetting of the original view</h3>
+    <div class="table-wrap">
+    <table class="res">
+      <thead><tr><th class="l">Adapted to</th><th>Small</th><th>Left</th><th>Right</th><th>View-L</th><th>Medium</th><th>Left-back</th><th>Right-back</th><th>Pooled &minus; before [95% CI]</th></tr></thead>
+      <tbody>
+        <tr class="ref"><td class="l">Before adaptation</td><td colspan="7">80.0</td><td>&ndash;</td></tr>
+        <tr><td class="l">Uniform mix</td><td>85.5</td><td>83.0</td><td>84.3</td><td>79.3</td><td>82.5</td><td>79.8</td><td>82.5</td><td>+2.4 [&minus;0.0, +5.1]</td></tr>
+        <tr class="ours"><td class="l">Ours</td><td>85.8</td><td>80.5</td><td>83.5</td><td>79.7</td><td>84.2</td><td>84.8</td><td>81.5</td><td><b>+2.8 [+0.5, +5.3]</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="muted small center">Success (%) of the adapted policies back in the <em>original</em> camera view, LIBERO-Goal. Pre-registered non-inferiority margin: &minus;10 points.
+      Rehearsal on the source demonstrations, plus alignment to frozen source features, keeps the original behaviour. The slight rise most likely reflects
+      extra training on those demonstrations; we do not claim it as a benefit. The same holds on LIBERO-Spatial (76.2 vs. 73.5) and for the
+      lighting- and colour-adapted policies in the original look (79.3 to 83.5).</p>
+  </div>
+</section>
+
+<!-- ============================== CITATION ============================== -->
+<section class="alt">
   <div class="wrap">
     <h2>Citation</h2>
     <div class="bib"><button class="copy" id="copybib">Copy</button><pre id="bibtex">@inproceedings{ppa2027,
